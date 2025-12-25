@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProCalc — Advanced Profit Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --background: #000000;
+            --foreground: #ededed;
+            --card: #0a0a0a;
+            --card-foreground: #ededed;
+            --primary: #ffffff;
+            --primary-foreground: #000000;
+            --border: #1f1f1f;
+            --input: #0a0a0a;
+            --ring: #3f3f3f;
+            --accent: #171717;
+            --accent-foreground: #ffffff;
+            --success: #10b981;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background);
+            color: var(--foreground);
+            background-image: radial-gradient(circle at 50% -20%, #111 0%, transparent 70%);
+            min-height: 100vh;
+        }
+
+        .glass-card {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .input-field {
+            background-color: var(--input);
+            border: 1px solid var(--border);
+            color: var(--foreground);
+            transition: all 0.2s ease;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--ring);
+            background-color: #111;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: var(--primary-foreground);
+            transition: opacity 0.2s ease;
+        }
+
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+
+        .stat-label {
+            color: #888;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .stat-value {
+            font-weight: 600;
+            font-size: 1.125rem;
+        }
+
+        /* Custom scrollbar for small areas */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="p-6 md:p-12 flex items-center justify-center">
+
+    <div class="w-full max-w-4xl space-y-8">
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#1f1f1f] pb-8">
+            <div>
+                <h1 class="text-3xl font-bold tracking-tight">Observability</h1>
+                <p class="text-[#888] mt-1">Real-time profit margin analysis and currency monitoring.</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="flex items-center bg-[#0a0a0a] border border-[#1f1f1f] rounded-md px-3 py-1.5 text-sm">
+                    <span class="w-2 h-2 rounded-full bg-green-500 mr-2 animate-pulse"></span>
+                    Live
+                </div>
+                <div class="bg-[#0a0a0a] border border-[#1f1f1f] rounded-md px-3 py-1.5 text-sm text-[#888]">
+                    IDR/CNY Rate: <span class="text-white font-medium" id="currentRateLabel">16,900</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Sidebar/Inputs -->
+            <aside class="lg:col-span-4 space-y-6">
+                <div class="glass-card p-6 space-y-5">
+                    <h2 class="text-sm font-semibold text-[#888] uppercase tracking-wider">Parameters</h2>
+                    
+                    <div class="space-y-4">
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-medium text-[#888]">Harga Jual Youpin (USD)</label>
+                            <input type="number" id="jualYp" class="input-field w-full px-3 py-2 rounded-md text-sm" placeholder="Enter amount...">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="space-y-1.5">
+                                <label class="text-xs font-medium text-[#888]">USD → CNY</label>
+                                <input type="number" id="kursUsdCny" class="input-field w-full px-3 py-2 rounded-md text-sm" value="7.01" step="0.01">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="text-xs font-medium text-[#888]">Deposit Tax (%)</label>
+                                <input type="number" id="depositTax" class="input-field w-full px-3 py-2 rounded-md text-sm" value="1" step="0.1">
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-medium text-[#888]">Harga Beli (USD)</label>
+                            <input type="number" id="beliX" class="input-field w-full px-3 py-2 rounded-md text-sm" placeholder="Enter amount...">
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-medium text-[#888]">IDR Rate</label>
+                            <input type="number" id="idrRate" class="input-field w-full px-3 py-2 rounded-md text-sm" value="16900">
+                        </div>
+                    </div>
+
+                    <button onclick="calculate()" class="btn-primary w-full py-2.5 rounded-md font-semibold text-sm shadow-lg">
+                        Execute Calculation
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Main Content / Results -->
+            <main class="lg:col-span-8 space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Stat Card 1 -->
+                    <div class="glass-card p-5 relative overflow-hidden group">
+                        <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                            <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </div>
+                        <p class="stat-label">Est. Revenue (YP)</p>
+                        <p class="stat-value mt-1" id="valHasilYp">0.00</p>
+                        <div class="mt-4 h-1 bg-[#1f1f1f] rounded-full overflow-hidden">
+                            <div class="h-full bg-blue-500 w-1/3"></div>
+                        </div>
+                    </div>
+
+                    <!-- Stat Card 2 -->
+                    <div class="glass-card p-5 relative overflow-hidden group">
+                        <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                            <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                        </div>
+                        <p class="stat-label">Total Cost (X)</p>
+                        <p class="stat-value mt-1" id="valHasilX">0.00</p>
+                        <div class="mt-4 h-1 bg-[#1f1f1f] rounded-full overflow-hidden">
+                            <div class="h-full bg-orange-500 w-2/3"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Big Profit Card -->
+                <div class="glass-card p-8 bg-gradient-to-br from-[#0a0a0a] to-[#111]">
+                    <div class="flex items-center justify-between mb-8">
+                        <div>
+                            <p class="stat-label text-white opacity-60">Net Profit Projection</p>
+                            <p class="text-4xl md:text-5xl font-bold mt-2 tracking-tighter" id="valProfit">0.00</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="stat-label">PROFIT MARGIN</p>
+                            <p class="text-2xl font-semibold text-green-500" id="valMargin">0.00%</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-[#1f1f1f] pt-8">
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-[#888]">Jual YP (Adj)</span>
+                                <span class="font-mono" id="subJualYp">0.00</span>
+                            </div>
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-[#888]">Beli X (Taxed)</span>
+                                <span class="font-mono" id="subBeliX">0.00</span>
+                            </div>
+                        </div>
+                        <div class="p-4 bg-[#111] rounded-lg border border-[#1f1f1f] flex items-center gap-4">
+                            <div class="w-10 h-10 rounded-full bg-green-500/10 flex items-center justify-center text-green-500">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                            </div>
+                            <div>
+                                <p class="text-xs text-[#888]">Recommendation</p>
+                                <p class="text-sm font-medium" id="recommendation">Ready for input...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <footer class="text-center text-[#444] text-xs pt-12">
+            ProCalc v4.2 — Financial Intelligence System
+        </footer>
+    </div>
+
+    <script>
+        function formatNumber(num) {
+            return new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num);
+        }
+
+        function calculate() {
+            const jualYp = parseFloat(document.getElementById("jualYp").value) || 0;
+            const kursUsdCny = parseFloat(document.getElementById("kursUsdCny").value) || 7.01;
+            const beliX = parseFloat(document.getElementById("beliX").value) || 0;
+            const depositTax = parseFloat(document.getElementById("depositTax").value) || 1;
+            const idrRate = parseFloat(document.getElementById("idrRate").value) || 16900;
+
+            // Update label in header
+            document.getElementById("currentRateLabel").innerText = formatNumber(idrRate).split(',')[0];
+
+            // 1. ((harga jual youpin) * (kurs)) * 0.99
+            const hasilJualYp = jualYp * kursUsdCny * 0.99;
+
+            // 2. hasil jual YP * 2330
+            const hasilYp = hasilJualYp * 2330;
+
+            // 3. harga beli X * deposit tax
+            const hasilBeliX = beliX * depositTax;
+
+            // 4. hasil beli X * IDR rate
+            const hasilX = hasilBeliX * idrRate;
+
+            // 5. profit = hasil YP - hasil X
+            const profit = hasilYp - hasilX;
+
+            // 6. profit margin
+            const profitMargin = hasilX !== 0 ? profit / hasilX : 0;
+
+            // Update UI
+            document.getElementById("valHasilYp").innerText = "Rp " + formatNumber(hasilYp);
+            document.getElementById("valHasilX").innerText = "Rp " + formatNumber(hasilX);
+            document.getElementById("valProfit").innerText = "Rp " + formatNumber(profit);
+            document.getElementById("valMargin").innerText = (profitMargin * 100).toFixed(2) + "%";
+            
+            document.getElementById("subJualYp").innerText = formatNumber(hasilJualYp);
+            document.getElementById("subBeliX").innerText = formatNumber(hasilBeliX);
+
+            // Dynamic Recommendation
+            const recEl = document.getElementById("recommendation");
+            if (profitMargin > 0.2) {
+                recEl.innerText = "High Yield: Highly profitable.";
+                recEl.className = "text-sm font-medium text-green-500";
+            } else if (profitMargin > 0.05) {
+                recEl.innerText = "Stable: Solid margin.";
+                recEl.className = "text-sm font-medium text-blue-400";
+            } else if (profitMargin > 0) {
+                recEl.innerText = "Thin: Caution recommended.";
+                recEl.className = "text-sm font-medium text-orange-400";
+            } else if (jualYp === 0) {
+                recEl.innerText = "Waiting for valid inputs...";
+                recEl.className = "text-sm font-medium text-[#888]";
+            } else {
+                recEl.innerText = "Deficit: Negative margin detected.";
+                recEl.className = "text-sm font-medium text-red-500";
+            }
+        }
+    </script>
+</body>
+</html>
